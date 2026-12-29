@@ -1,11 +1,15 @@
-<div align="center">
+# مبادرة جسور — منصة الاختبارات التفاعلية
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+**الطفولة المبكرة بإبتدائية الحادية والعشرون بعد المائة**  
+مديرة المدرسة: اريج الاقصم · منسقة المسؤولية المجتمعية: بدور السيد
 
-  <h1>Built with AI Studio</h2>
+منصة اختبارات إلكترونية جاهزة للنشر المباشر على **GitHub** و **Vercel** دون الحاجة لإعداد أي مفاتيح API أو تسجيل دخول عبر Google.
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## النشر على Vercel (خطوتان فقط)
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+1. ارفعي المشروع إلى مستودع GitHub.
+2. افتحي [Vercel](https://vercel.com) → **Add New → Project** → اختاري المستودع ثم اضغطي **Deploy**.
 
-</div>
+سيعمل الموقع فوراً مع قاعدة البيانات الجاهزة:
+- **الطالبات**: إدخال الاسم واختيار الصف (الثالث، الرابع، الخامس، السادس).
+- **الإدارة**: كتابة **`lolonawaf`** في خانة اسم المستخدم للدخول المباشر إلى لوحة التحكم وإدارة المواد والأسئلة (بعدد غير محدود عبر JSON) ودرجات الطالبات.

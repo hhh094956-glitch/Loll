@@ -1,0 +1,189 @@
+{
+  "entities": {
+    "PlatformSettings": {
+      "title": "PlatformSettings",
+      "description": "Global school and initiative header/branding settings editable by the admin.",
+      "type": "object",
+      "properties": {
+        "initiativeTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "platformName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "principalLabel": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "coordinatorLabel": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "welcomeSubtitle": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "initiativeTitle",
+        "platformName",
+        "principalLabel",
+        "coordinatorLabel",
+        "welcomeSubtitle",
+        "updatedAt"
+      ]
+    },
+    "Subject": {
+      "title": "Subject",
+      "description": "An academic subject managed by the admin and assigned to elementary grades (3-6).",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 250 },
+        "grades": { "type": "array", "description": "List of grade numbers in [3, 4, 5, 6] (max 4 items)" },
+        "accentColor": { "type": "string", "enum": ["teal", "amber", "sky", "emerald", "indigo", "rose"] },
+        "order": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name",
+        "description",
+        "grades",
+        "accentColor",
+        "order",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Exam": {
+      "title": "Exam",
+      "description": "An interactive exam supporting unlimited questions via inline array (<=100) or chunked subcollection (>100).",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "subjectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "grade": { "type": "integer", "enum": [3, 4, 5, 6] },
+        "description": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "timeLimitMinutes": { "type": "integer" },
+        "passingScorePercent": { "type": "integer" },
+        "shuffleQuestions": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "questions": { "type": "array", "description": "Inline questions (0..100). Empty when usesChunks is true." },
+        "questionCount": { "type": "integer" },
+        "usesChunks": { "type": "boolean" },
+        "chunkCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "subjectId",
+        "grade",
+        "description",
+        "timeLimitMinutes",
+        "passingScorePercent",
+        "shuffleQuestions",
+        "active",
+        "questions",
+        "questionCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuestionChunk": {
+      "title": "QuestionChunk",
+      "description": "A chunk of up to 100 questions stored under /exams/{examId}/question_chunks/{chunkId} for unlimited exam size.",
+      "type": "object",
+      "properties": {
+        "chunkIndex": { "type": "integer" },
+        "items": { "type": "array", "description": "Bounded list of 1 to 100 Question objects" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["chunkIndex", "items", "updatedAt"]
+    },
+    "Submission": {
+      "title": "Submission",
+      "description": "A completed student exam submission supporting unlimited answer records via inline array (<=100) or chunked subcollection (>100).",
+      "type": "object",
+      "properties": {
+        "studentName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "grade": { "type": "integer", "enum": [3, 4, 5, 6] },
+        "subjectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subjectName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "examId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "examTitle": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "score": { "type": "integer" },
+        "totalPoints": { "type": "integer" },
+        "percentage": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "totalQuestions": { "type": "integer" },
+        "passed": { "type": "boolean" },
+        "durationSeconds": { "type": "integer" },
+        "answers": { "type": "array", "description": "Inline answers (0..100). Empty when usesChunks is true." },
+        "usesChunks": { "type": "boolean" },
+        "chunkCount": { "type": "integer" },
+        "submittedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "studentName",
+        "grade",
+        "subjectId",
+        "subjectName",
+        "examId",
+        "examTitle",
+        "score",
+        "totalPoints",
+        "percentage",
+        "correctCount",
+        "totalQuestions",
+        "passed",
+        "durationSeconds",
+        "answers",
+        "submittedAt"
+      ]
+    },
+    "AnswerChunk": {
+      "title": "AnswerChunk",
+      "description": "A chunk of up to 100 student answer records stored under /submissions/{submissionId}/answer_chunks/{chunkId}.",
+      "type": "object",
+      "properties": {
+        "chunkIndex": { "type": "integer" },
+        "items": { "type": "array", "description": "Bounded list of 1 to 100 AnswerRecord objects" },
+        "submittedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["chunkIndex", "items", "submittedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin UID registry managed by the primary administrator.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "name", "addedAt"]
+    }
+  },
+  "firestore": {
+    "/platform_settings/{settingsId}": {
+      "schema": { "$ref": "#/entities/PlatformSettings" },
+      "description": "Singleton platform branding document at /platform_settings/main"
+    },
+    "/subjects/{subjectId}": {
+      "schema": { "$ref": "#/entities/Subject" },
+      "description": "School subjects configured by admin for grades 3 to 6"
+    },
+    "/exams/{examId}": {
+      "schema": { "$ref": "#/entities/Exam" },
+      "description": "Grade and subject exams with JSON-managed question banks"
+    },
+    "/exams/{examId}/question_chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/QuestionChunk" },
+      "description": "Chunked questions subcollection enabling unlimited questions per exam"
+    },
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/Submission" },
+      "description": "Student exam attempts and scores (admin-only reads)"
+    },
+    "/submissions/{submissionId}/answer_chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/AnswerChunk" },
+      "description": "Chunked student answer records subcollection for exams over 100 questions"
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Explicitly authorized admin users"
+    }
+  }
+}

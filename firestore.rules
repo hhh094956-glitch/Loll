@@ -1,0 +1,357 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Hardened Global Primitives
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidGrade(grade) {
+      return grade is int && grade in [3, 4, 5, 6];
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints (Schema, Type, & Size Enforcement)
+    // -------------------------------------------------------------------------
+    function isValidPlatformSettings(data) {
+      return data.keys().hasAll([
+          'initiativeTitle',
+          'platformName',
+          'principalLabel',
+          'coordinatorLabel',
+          'welcomeSubtitle',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'initiativeTitle',
+          'platformName',
+          'principalLabel',
+          'coordinatorLabel',
+          'welcomeSubtitle',
+          'updatedAt'
+        ]) &&
+        data.initiativeTitle is string && data.initiativeTitle.size() >= 1 && data.initiativeTitle.size() <= 120 &&
+        data.platformName is string && data.platformName.size() >= 1 && data.platformName.size() <= 200 &&
+        data.principalLabel is string && data.principalLabel.size() >= 1 && data.principalLabel.size() <= 140 &&
+        data.coordinatorLabel is string && data.coordinatorLabel.size() >= 1 && data.coordinatorLabel.size() <= 160 &&
+        data.welcomeSubtitle is string && data.welcomeSubtitle.size() <= 300 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSubject(data) {
+      return data.keys().hasAll([
+          'name',
+          'description',
+          'grades',
+          'accentColor',
+          'order',
+          'active',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name',
+          'description',
+          'grades',
+          'accentColor',
+          'order',
+          'active',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.description is string && data.description.size() <= 250 &&
+        data.grades is list && data.grades.size() >= 1 && data.grades.size() <= 4 &&
+        data.grades.hasOnly([3, 4, 5, 6]) &&
+        data.accentColor is string && data.accentColor in ['teal', 'amber', 'sky', 'emerald', 'indigo', 'rose'] &&
+        data.order is int && data.order >= 0 && data.order <= 1000 &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidExam(data) {
+      let usesChunks = ('usesChunks' in data) && data.usesChunks == true;
+      return data.keys().hasAll([
+          'title',
+          'subjectId',
+          'grade',
+          'description',
+          'timeLimitMinutes',
+          'passingScorePercent',
+          'shuffleQuestions',
+          'active',
+          'questions',
+          'questionCount',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title',
+          'subjectId',
+          'grade',
+          'description',
+          'timeLimitMinutes',
+          'passingScorePercent',
+          'shuffleQuestions',
+          'active',
+          'questions',
+          'questionCount',
+          'usesChunks',
+          'chunkCount',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+        isValidId(data.subjectId) &&
+        isValidGrade(data.grade) &&
+        data.description is string && data.description.size() <= 300 &&
+        data.timeLimitMinutes is int && data.timeLimitMinutes >= 0 && data.timeLimitMinutes <= 600 &&
+        data.passingScorePercent is int && data.passingScorePercent >= 0 && data.passingScorePercent <= 100 &&
+        data.shuffleQuestions is bool &&
+        data.active is bool &&
+        (!('usesChunks' in data) || data.usesChunks is bool) &&
+        (!('chunkCount' in data) || (data.chunkCount is int && data.chunkCount >= 0 && data.chunkCount <= 10000)) &&
+        data.questions is list &&
+        data.questionCount is int && data.questionCount >= 1 && data.questionCount <= 1000000 &&
+        (
+          (usesChunks && data.questions.size() == 0 && ('chunkCount' in data) && data.chunkCount >= 1) ||
+          (!usesChunks && data.questions.size() >= 1 && data.questions.size() <= 100 && data.questions[0] is map && data.questionCount == data.questions.size())
+        ) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidQuestionChunk(data) {
+      return data.keys().hasAll(['chunkIndex', 'items', 'updatedAt']) &&
+        data.keys().hasOnly(['chunkIndex', 'items', 'updatedAt']) &&
+        data.chunkIndex is int && data.chunkIndex >= 0 && data.chunkIndex <= 10000 &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 100 &&
+        data.items[0] is map &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSubmission(data) {
+      let usesChunks = ('usesChunks' in data) && data.usesChunks == true;
+      return data.keys().hasAll([
+          'studentName',
+          'grade',
+          'subjectId',
+          'subjectName',
+          'examId',
+          'examTitle',
+          'score',
+          'totalPoints',
+          'percentage',
+          'correctCount',
+          'totalQuestions',
+          'passed',
+          'durationSeconds',
+          'answers',
+          'submittedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'studentName',
+          'grade',
+          'subjectId',
+          'subjectName',
+          'examId',
+          'examTitle',
+          'score',
+          'totalPoints',
+          'percentage',
+          'correctCount',
+          'totalQuestions',
+          'passed',
+          'durationSeconds',
+          'answers',
+          'usesChunks',
+          'chunkCount',
+          'submittedAt'
+        ]) &&
+        data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 100 &&
+        isValidGrade(data.grade) &&
+        isValidId(data.subjectId) &&
+        data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 100 &&
+        isValidId(data.examId) &&
+        data.examTitle is string && data.examTitle.size() >= 1 && data.examTitle.size() <= 150 &&
+        data.score is int && data.score >= 0 && data.score <= 20000000 &&
+        data.totalPoints is int && data.totalPoints >= 1 && data.totalPoints <= 20000000 &&
+        data.score <= data.totalPoints &&
+        data.percentage is int && data.percentage >= 0 && data.percentage <= 100 &&
+        data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 1000000 &&
+        data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 1000000 &&
+        data.correctCount <= data.totalQuestions &&
+        data.passed is bool &&
+        data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400 &&
+        (!('usesChunks' in data) || data.usesChunks is bool) &&
+        (!('chunkCount' in data) || (data.chunkCount is int && data.chunkCount >= 0 && data.chunkCount <= 10000)) &&
+        data.answers is list &&
+        (
+          (usesChunks && data.answers.size() == 0 && ('chunkCount' in data) && data.chunkCount >= 1) ||
+          (!usesChunks && data.answers.size() >= 1 && data.answers.size() <= 100 && data.answers[0] is map)
+        ) &&
+        data.submittedAt is timestamp;
+    }
+
+    function isValidAnswerChunk(data) {
+      return data.keys().hasAll(['chunkIndex', 'items', 'submittedAt']) &&
+        data.keys().hasOnly(['chunkIndex', 'items', 'submittedAt']) &&
+        data.chunkIndex is int && data.chunkIndex >= 0 && data.chunkIndex <= 10000 &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 100 &&
+        data.items[0] is map &&
+        data.submittedAt is timestamp;
+    }
+
+    function matchesActiveExam(data) {
+      let examDoc = get(/databases/$(database)/documents/exams/$(data.examId));
+      return examDoc.data.active == true &&
+        examDoc.data.subjectId == data.subjectId &&
+        examDoc.data.grade == data.grade;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules (Schema-validated, no external Google Sign-In required)
+    // -------------------------------------------------------------------------
+
+    // 1. Platform Settings (singleton document 'main')
+    match /platform_settings/{settingsId} {
+      allow get: if settingsId == 'main';
+      allow list: if false;
+      allow create: if settingsId == 'main' &&
+        isValidPlatformSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if settingsId == 'main' &&
+        isValidPlatformSettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'initiativeTitle',
+          'platformName',
+          'principalLabel',
+          'coordinatorLabel',
+          'welcomeSubtitle',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // 2. Subjects
+    match /subjects/{subjectId} {
+      allow get: if isValidId(subjectId);
+      allow list: if request.query.limit <= 500;
+      allow create: if isValidId(subjectId) &&
+        isValidSubject(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(subjectId) &&
+        isValidSubject(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'description',
+          'grades',
+          'accentColor',
+          'order',
+          'active',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(subjectId);
+    }
+
+    // 3. Exams & Unlimited Question Chunks
+    match /exams/{examId} {
+      allow get: if isValidId(examId);
+      allow list: if request.query.limit <= 500;
+      allow create: if isValidId(examId) &&
+        isValidExam(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/subjects/$(incoming().subjectId));
+      allow update: if isValidId(examId) &&
+        isValidExam(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/subjects/$(incoming().subjectId)) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'subjectId',
+          'grade',
+          'description',
+          'timeLimitMinutes',
+          'passingScorePercent',
+          'shuffleQuestions',
+          'active',
+          'questions',
+          'questionCount',
+          'usesChunks',
+          'chunkCount',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(examId);
+
+      match /question_chunks/{chunkId} {
+        allow get: if isValidId(examId) && isValidId(chunkId) &&
+          exists(/databases/$(database)/documents/exams/$(examId));
+        allow list: if isValidId(examId) &&
+          exists(/databases/$(database)/documents/exams/$(examId));
+        allow create: if isValidId(examId) &&
+          isValidId(chunkId) &&
+          isValidQuestionChunk(incoming()) &&
+          incoming().updatedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/exams/$(examId));
+        allow update: if isValidId(examId) &&
+          isValidId(chunkId) &&
+          isValidQuestionChunk(incoming()) &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['chunkIndex', 'items', 'updatedAt']);
+        allow delete: if isValidId(examId) && isValidId(chunkId);
+      }
+    }
+
+    // 4. Student Submissions & Unlimited Answer Chunks
+    match /submissions/{submissionId} {
+      allow get: if isValidId(submissionId);
+      allow list: if request.query.limit <= 500;
+      allow create: if isValidId(submissionId) &&
+        isValidSubmission(incoming()) &&
+        incoming().submittedAt == request.time &&
+        exists(/databases/$(database)/documents/subjects/$(incoming().subjectId)) &&
+        exists(/databases/$(database)/documents/exams/$(incoming().examId)) &&
+        matchesActiveExam(incoming());
+      allow update: if false;
+      allow delete: if isValidId(submissionId);
+
+      match /answer_chunks/{chunkId} {
+        allow get: if isValidId(submissionId) && isValidId(chunkId) &&
+          exists(/databases/$(database)/documents/submissions/$(submissionId));
+        allow list: if isValidId(submissionId) &&
+          exists(/databases/$(database)/documents/submissions/$(submissionId));
+        allow create: if isValidId(submissionId) &&
+          isValidId(chunkId) &&
+          isValidAnswerChunk(incoming()) &&
+          incoming().submittedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/submissions/$(submissionId));
+        allow update: if false;
+        allow delete: if isValidId(submissionId) && isValidId(chunkId);
+      }
+    }
+  }
+}

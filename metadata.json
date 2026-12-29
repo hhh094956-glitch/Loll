@@ -1,0 +1,6 @@
+{
+  "name": "مبادرة جسور - منصة الاختبارات",
+  "description": "منصة اختبارات الطفولة المبكرة بإبتدائية الحادية والعشرون بعد المائة للصفوف الثالث والرابع والخامس والسادس ضمن مبادرة جسور.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
