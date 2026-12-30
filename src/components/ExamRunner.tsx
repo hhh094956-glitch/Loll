@@ -203,7 +203,14 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({
   }
 
   const answeredCount = Object.keys(selectedAnswers).length;
+  const liveCorrectCount = orderedQuestions.reduce((acc, q) => {
+    const pick = selectedAnswers[q.id];
+    return pick !== undefined && pick === q.correctIndex ? acc + 1 : acc;
+  }, 0);
   const currentQuestion = orderedQuestions[currentIndex];
+  const currentSelected = selectedAnswers[currentQuestion.id];
+  const isCurrentAnswered = currentSelected !== undefined;
+  const isCurrentCorrect = isCurrentAnswered && currentSelected === currentQuestion.correctIndex;
   const remainingSeconds = totalLimitSeconds > 0 ? Math.max(0, totalLimitSeconds - secondsElapsed) : null;
   const isTimeLow = remainingSeconds !== null && remainingSeconds <= 60;
 
@@ -405,12 +412,13 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({
 
         {/* Progress Bar */}
         <div className="mt-5">
-          <div className="flex items-center justify-between text-xs text-slate-500 mb-2 tabular-nums">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 mb-2 tabular-nums">
             <span>
               السؤال {currentIndex + 1} من {orderedQuestions.length}
             </span>
             <span>
               تمت الإجابة على {answeredCount} من {orderedQuestions.length}
+              {answeredCount > 0 ? ` · ${liveCorrectCount} صحيحة` : ''}
             </span>
           </div>
           <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
@@ -440,40 +448,107 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({
 
           <div className="space-y-3" role="radiogroup" aria-label="خيارات السؤال">
             {currentQuestion.options.map((option, optionIndex) => {
-              const isSelected = selectedAnswers[currentQuestion.id] === optionIndex;
+              const isSelected = currentSelected === optionIndex;
+              const isCorrectOption = optionIndex === currentQuestion.correctIndex;
               const arabicLetters = ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
+
+              let cardClasses =
+                'bg-white border-slate-200 text-slate-800 hover:border-teal-400 hover:bg-slate-50/70 cursor-pointer';
+              let badgeClasses = 'bg-slate-100 text-slate-600';
+
+              if (isCurrentAnswered) {
+                if (isCorrectOption) {
+                  cardClasses =
+                    'bg-emerald-50 border-emerald-600 text-emerald-950 font-semibold cursor-default';
+                  badgeClasses = 'bg-emerald-600 text-white';
+                } else if (isSelected && !isCorrectOption) {
+                  cardClasses =
+                    'bg-rose-50 border-rose-500 text-rose-950 font-semibold cursor-default';
+                  badgeClasses = 'bg-rose-600 text-white';
+                } else {
+                  cardClasses =
+                    'bg-slate-50/50 border-slate-200 text-slate-500 opacity-70 cursor-default';
+                  badgeClasses = 'bg-slate-100 text-slate-400';
+                }
+              }
+
               return (
                 <button
                   key={optionIndex}
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
-                  onClick={() =>
+                  disabled={isCurrentAnswered}
+                  onClick={() => {
+                    if (isCurrentAnswered) return;
                     setSelectedAnswers((prev) => ({
                       ...prev,
                       [currentQuestion.id]: optionIndex,
-                    }))
-                  }
-                  className={`w-full min-h-[56px] px-4 py-3.5 rounded-xl border text-right transition-colors flex items-center gap-3.5 cursor-pointer ${
-                    isSelected
-                      ? 'bg-teal-50 border-teal-700 text-teal-950 font-semibold'
-                      : 'bg-white border-slate-200 text-slate-800 hover:border-teal-400 hover:bg-slate-50/70'
-                  }`}
+                    }));
+                  }}
+                  className={`w-full min-h-[56px] px-4 py-3.5 rounded-xl border text-right transition-colors flex items-center justify-between gap-3 ${cardClasses}`}
                 >
-                  <span
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold shrink-0 ${
-                      isSelected
-                        ? 'bg-teal-700 text-white'
-                        : 'bg-slate-100 text-slate-600'
-                    }`}
-                  >
-                    {arabicLetters[optionIndex] ?? optionIndex + 1}
+                  <span className="flex items-center gap-3.5">
+                    <span
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold shrink-0 ${badgeClasses}`}
+                    >
+                      {arabicLetters[optionIndex] ?? optionIndex + 1}
+                    </span>
+                    <span className="text-base leading-relaxed">{option}</span>
                   </span>
-                  <span className="text-base leading-relaxed">{option}</span>
+
+                  {isCurrentAnswered && isCorrectOption && (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 whitespace-nowrap shrink-0">
+                      <CheckCircle2 className="w-4 h-4" />
+                      الإجابة الصحيحة
+                    </span>
+                  )}
+                  {isCurrentAnswered && isSelected && !isCorrectOption && (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700 whitespace-nowrap shrink-0">
+                      <XCircle className="w-4 h-4" />
+                      إجابتك
+                    </span>
+                  )}
                 </button>
               );
             })}
           </div>
+
+          {/* Instant Answer Feedback Banner */}
+          {isCurrentAnswered && (
+            <div
+              role="status"
+              aria-live="polite"
+              className={`mt-5 p-4 rounded-xl border text-sm leading-relaxed ${
+                isCurrentCorrect
+                  ? 'bg-emerald-50/80 border-emerald-200 text-emerald-950'
+                  : 'bg-rose-50/80 border-rose-200 text-rose-950'
+              }`}
+            >
+              <div className="flex items-center gap-2 font-bold mb-1">
+                {isCurrentCorrect ? (
+                  <>
+                    <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
+                    <span>أحسنتِ! إجابة صحيحة</span>
+                  </>
+                ) : (
+                  <>
+                    <XCircle className="w-5 h-5 text-rose-700 shrink-0" />
+                    <span>
+                      إجابة غير صحيحة — الإجابة الصحيحة هي:{' '}
+                      «{currentQuestion.options[currentQuestion.correctIndex]}»
+                    </span>
+                  </>
+                )}
+              </div>
+              {currentQuestion.explanation && (
+                <p className="text-slate-700 mt-1.5">
+                  <span className="font-semibold text-slate-900">التوضيح: </span>
+                  {currentQuestion.explanation}
+                </p>
+              )}
+            </div>
+          )}
 
           {submitError && (
             <div
@@ -527,27 +602,46 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({
               {answeredCount} / {orderedQuestions.length}
             </span>
           </div>
-          <div className="grid grid-cols-5 gap-2 mb-6 max-h-[340px] overflow-y-auto pl-1">
+          <div className="grid grid-cols-5 gap-2 mb-4 max-h-[340px] overflow-y-auto p-1">
             {orderedQuestions.map((q, idx) => {
               const isCurrent = idx === currentIndex;
-              const isAnswered = selectedAnswers[q.id] !== undefined;
+              const pick = selectedAnswers[q.id];
+              const isAnswered = pick !== undefined;
+              const isRight = isAnswered && pick === q.correctIndex;
+
+              let mapStyle = 'bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300';
+              if (isAnswered && isRight) {
+                mapStyle = 'bg-emerald-50 border-emerald-400 text-emerald-800';
+              } else if (isAnswered && !isRight) {
+                mapStyle = 'bg-rose-50 border-rose-300 text-rose-800';
+              } else if (isCurrent) {
+                mapStyle = 'bg-teal-700 border-teal-700 text-white';
+              }
+
               return (
                 <button
                   key={q.id}
                   type="button"
                   onClick={() => setCurrentIndex(idx)}
-                  className={`h-10 rounded-lg text-sm font-semibold tabular-nums transition-colors cursor-pointer border ${
-                    isCurrent
-                      ? 'bg-teal-700 border-teal-700 text-white'
-                      : isAnswered
-                        ? 'bg-teal-50 border-teal-300 text-teal-800'
-                        : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300'
+                  aria-label={`السؤال ${idx + 1}${isAnswered ? (isRight ? ' - إجابة صحيحة' : ' - إجابة غير صحيحة') : ''}`}
+                  className={`h-10 rounded-lg text-sm font-semibold tabular-nums transition-colors cursor-pointer border ${mapStyle} ${
+                    isCurrent && isAnswered ? 'ring-2 ring-teal-700 ring-offset-1' : ''
                   }`}
                 >
                   {idx + 1}
                 </button>
               );
             })}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 mb-5 tabular-nums">
+            <span className="text-emerald-700 font-medium">صحيحة: {liveCorrectCount}</span>
+            <span aria-hidden="true">·</span>
+            <span className="text-rose-700 font-medium">
+              غير صحيحة: {answeredCount - liveCorrectCount}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>متبقية: {orderedQuestions.length - answeredCount}</span>
           </div>
 
           <button
