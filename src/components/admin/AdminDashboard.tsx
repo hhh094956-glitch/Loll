@@ -30,9 +30,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [exams, setExams] = useState<Exam[]>([]);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [loadingData, setLoadingData] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string>('');
 
   const loadAllAdminData = useCallback(async () => {
     setLoadingData(true);
+    setLoadError('');
     try {
       const [subList, examList, gradeList] = await Promise.all([
         fetchAllSubjects(),
@@ -42,6 +44,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setSubjects(subList);
       setExams(examList);
       setSubmissions(gradeList);
+    } catch {
+      setLoadError('تعذر الاتصال بقاعدة البيانات حالياً. تأكدي من اتصال الإنترنت واضغطي «تحديث البيانات».');
     } finally {
       setLoadingData(false);
     }
@@ -53,6 +57,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   return (
     <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      {loadError && (
+        <div
+          role="alert"
+          className="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm flex flex-wrap items-center justify-between gap-3"
+        >
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={() => void loadAllAdminData()}
+            className="px-3.5 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer"
+          >
+            إعادة المحاولة
+          </button>
+        </div>
+      )}
+
       {/* Admin Header Strip */}
       <section className="bg-white border border-slate-200 rounded-2xl p-6 mb-6 no-print">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

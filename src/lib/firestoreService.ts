@@ -46,15 +46,54 @@ export function generateSafeId(prefix: string): string {
 // -----------------------------------------------------------------------------
 // Platform Settings
 // -----------------------------------------------------------------------------
+const SETTINGS_CACHE_KEY = 'jusoor_platform_settings_cache_v1';
+
+function readCachedSettings(): PlatformSettings | null {
+  try {
+    const raw = window.localStorage.getItem(SETTINGS_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PlatformSettings>;
+    if (typeof parsed.platformName === 'string' && typeof parsed.initiativeTitle === 'string') {
+      return {
+        initiativeTitle: parsed.initiativeTitle,
+        platformName: parsed.platformName,
+        principalLabel: parsed.principalLabel ?? DEFAULT_PLATFORM_SETTINGS.principalLabel,
+        coordinatorLabel: parsed.coordinatorLabel ?? DEFAULT_PLATFORM_SETTINGS.coordinatorLabel,
+        welcomeSubtitle: parsed.welcomeSubtitle ?? DEFAULT_PLATFORM_SETTINGS.welcomeSubtitle,
+      };
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return null;
+}
+
+function writeCachedSettings(settings: PlatformSettings): void {
+  try {
+    window.localStorage.setItem(
+      SETTINGS_CACHE_KEY,
+      JSON.stringify({
+        initiativeTitle: settings.initiativeTitle,
+        platformName: settings.platformName,
+        principalLabel: settings.principalLabel,
+        coordinatorLabel: settings.coordinatorLabel,
+        welcomeSubtitle: settings.welcomeSubtitle,
+      })
+    );
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
 export async function fetchPlatformSettings(): Promise<PlatformSettings> {
   const path = 'platform_settings/main';
   try {
     const snap = await getDoc(doc(db, 'platform_settings', 'main'));
     if (!snap.exists()) {
-      return { ...DEFAULT_PLATFORM_SETTINGS };
+      return readCachedSettings() ?? { ...DEFAULT_PLATFORM_SETTINGS };
     }
     const data = snap.data();
-    return {
+    const loaded: PlatformSettings = {
       initiativeTitle:
         typeof data.initiativeTitle === 'string' && data.initiativeTitle.trim()
           ? data.initiativeTitle
@@ -77,7 +116,13 @@ export async function fetchPlatformSettings(): Promise<PlatformSettings> {
           : DEFAULT_PLATFORM_SETTINGS.welcomeSubtitle,
       updatedAt: toDate(data.updatedAt),
     };
+    writeCachedSettings(loaded);
+    return loaded;
   } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error);
+    if (msg.includes('client is offline') || msg.includes('unavailable')) {
+      return readCachedSettings() ?? { ...DEFAULT_PLATFORM_SETTINGS };
+    }
     handleFirestoreError(error, OperationType.GET, path);
   }
 }
@@ -94,6 +139,7 @@ export async function savePlatformSettings(settings: PlatformSettings): Promise<
   };
   try {
     await setDoc(doc(db, 'platform_settings', 'main'), payload);
+    writeCachedSettings(settings);
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }

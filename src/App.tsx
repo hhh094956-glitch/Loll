@@ -62,6 +62,8 @@ function AppShell() {
       ]);
       setSubjects(activeSubjs);
       setExams(gradeExams);
+    } catch {
+      // Keeps existing catalog state and allows user to tap Refresh
     } finally {
       setLoadingCatalog(false);
     }
